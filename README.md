@@ -36,7 +36,7 @@ export const vipConfirm = createButtonModule({
 
 ## Running it
 
-You need Node.js, Yarn, a Postgres database, and a Discord bot with the Server Members intent turned on.
+You need Node.js, Yarn, a MySQL database, and a Discord bot with the Server Members intent turned on.
 
 1. Run `yarn install`.
 2. Copy `config/.env.example` to `config/.env.development` and fill it in.
