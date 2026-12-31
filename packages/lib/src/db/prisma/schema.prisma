@@ -1,0 +1,57 @@
+// The captcha page and the forum write to these tables too. See the README for
+// which columns each side owns.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Member {
+  /// Discord user ID
+  id               String    @id
+  username         String
+  accountCreatedAt DateTime
+  joinedAt         DateTime?
+  leftCount        Int       @default(0)
+
+  /// Set while a verification is in progress. It is the last part of the captcha link.
+  verifyKey       String?   @unique
+  verifyExpiresAt DateTime?
+  /// Set by the captcha page.
+  verifiedAt      DateTime?
+  /// Set by the captcha page. A keyed hash, never the address itself.
+  ipHash          String?
+
+  vipExpiresAt DateTime?
+  vipReminded  Boolean   @default(false)
+
+  @@index([ipHash])
+  @@index([vipExpiresAt])
+}
+
+model PermissionGrant {
+  permission String
+  group      String
+
+  @@id([permission, group])
+}
+
+model ForumAlertChannel {
+  group     String @id
+  channelId String
+  message   String
+}
+
+model ForumAlert {
+  id        Int      @id @default(autoincrement())
+  group     String
+  url       String
+  alerted   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([alerted])
+}
