@@ -12,7 +12,7 @@ import DiscordClient from '@lib/discord/client';
 import { embeds } from '@lib/discord';
 
 // Type imports
-import { BaseEventModule, CommandModule, EventModule } from './types/EventModule';
+import { BaseEventModule, CommandModule, Cooldown, EventModule } from './types/EventModule';
 import { createUseState, hasPermission } from './utils';
 
 setClientConfig({
@@ -148,18 +148,18 @@ const findModule = (interaction: Interaction, interactionModules: any[]) => {
   });
 };
 
-const handleCooldown = async (interaction: Interaction, module: BaseEventModule<any>) => {
-  if (!module.cooldown) return false;
+const getCooldownScopeId = (interaction: Interaction, { scope }: Cooldown) => {
+  if (scope === 'guild') return interaction.guild!.id;
+  if (scope === 'user') return interaction.user.id;
+  if (scope === 'channel') return interaction.channelId!;
+  return 'global';
+};
 
-  let scopeId = 'global';
-  if (module.cooldown) {
-    if (module.cooldown.scope == 'guild') scopeId = interaction.guild!.id;
-    if (module.cooldown.scope == 'user') scopeId = interaction.user.id;
-    if (module.cooldown.scope == 'channel') scopeId = interaction.channelId!;
-  }
+const handleCooldown = async (interaction: Interaction, moduleCooldown: Cooldown) => {
+  const scopeId = getCooldownScopeId(interaction, moduleCooldown);
 
   const { cache } = await getClients();
-  const cooldown = (await cache?.get(`cooldown`, scopeId))?.data?.[module.cooldown.name] || 0;
+  const cooldown = (await cache?.get(`cooldown`, scopeId))?.data?.[moduleCooldown.name] || 0;
 
   if (cooldown) {
     const remaining = cooldown - Date.now();
@@ -213,10 +213,10 @@ const handleInteractionCreate = async (
     return;
   }
 
-  if (module.cooldown) {
-    const isCooldown = await handleCooldown(interaction, module);
-    if (isCooldown) return;
-  }
+  const moduleCooldown: Cooldown | undefined =
+    typeof module.cooldown === 'function' ? module.cooldown(interaction) : module.cooldown;
+
+  if (moduleCooldown && (await handleCooldown(interaction, moduleCooldown))) return;
 
   // Creating state, making scopeId variable depending on global, guild, or user
   let scopeId = 'global';
@@ -240,18 +240,11 @@ const handleInteractionCreate = async (
       ongoingCommands.delete(`${interaction.user.id}:${interaction.commandName}`);
 
     // Set cooldown
-    if (module.cooldown) {
+    if (moduleCooldown) {
       const { cache } = await getClients();
 
-      let scopeId = 'global';
-      if (module.cooldown) {
-        if (module.cooldown.scope == 'guild') scopeId = interaction.guild!.id;
-        if (module.cooldown.scope == 'user') scopeId = interaction.user.id;
-        if (module.cooldown.scope == 'channel') scopeId = interaction.channelId!;
-      }
-
-      await cache?.update('cooldown', scopeId, {
-        [module.cooldown.name]: Date.now() + module.cooldown.duration * 1000,
+      await cache?.update('cooldown', getCooldownScopeId(interaction, moduleCooldown), {
+        [moduleCooldown.name]: Date.now() + moduleCooldown.duration * 1000,
       });
     }
   } catch (error: any) {

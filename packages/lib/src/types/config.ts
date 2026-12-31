@@ -36,6 +36,8 @@ export interface PopulateConfig {
     channelId?: string;
     color?: string;
     image?: string;
+    /** Minutes before this role can be pinged again. 15 if not set. */
+    cooldownMinutes?: number;
   }[];
 }
 

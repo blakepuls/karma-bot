@@ -11,7 +11,7 @@ import type { Permission } from '../utils/permissions';
 
 export type ExtractStateData<T> = T extends State<any, infer D> ? D : unknown;
 
-interface Cooldown {
+export interface Cooldown {
   scope: 'guild' | 'channel' | 'user' | 'global';
   name: string;
   duration: number;
@@ -28,7 +28,7 @@ export type BaseEventModule<T extends keyof Discord.ClientEvents> = {
   event?: T;
   state?: State<any>;
   enabled?: boolean;
-  cooldown?: Cooldown;
+  cooldown?: Cooldown | ((interaction: any) => Cooldown);
   /** Only let staff groups with this permission use the module. */
   permission?: Permission;
 
@@ -148,7 +148,8 @@ export function createCommandModule<State = unknown>(options: {
   command: Discord.SlashCommandBuilder | any;
   enabled?: boolean;
   state?: State;
-  cooldown?: Cooldown;
+  /** Pass a function to choose the cooldown from the command's options. */
+  cooldown?: Cooldown | ((interaction: Discord.CommandInteraction) => Cooldown);
   permission?: Permission;
 
   /**

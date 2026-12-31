@@ -10,7 +10,7 @@ I first wrote it in JavaScript in early 2021. This version is a rebuild in TypeS
 - **Alt detection.** If someone verifies from the same address as another account, staff get a message listing the accounts.
 - **VIP.** `/vip add` gives someone VIP for a set time, after a confirmation. The bot sends them a reminder a day before it ends, then takes the role away and tells staff.
 - **Server board.** One message lists every game server with its map and player count, and is edited every ten seconds.
-- **Role pings.** `/populate` asks people to come and play, at most once every 15 minutes in a channel.
+- **Role pings.** `/populate` pings a role to ask people to come and play. Each role has its own message, channel and cooldown, which is 15 minutes unless you change it.
 - **Forum alerts.** New rows in the forum's alert table are posted to the channel for their group.
 - **Permissions.** `/permissions` chooses which staff groups can use which commands. Server administrators can always use everything.
 

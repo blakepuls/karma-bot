@@ -1,5 +1,5 @@
 import { createCommandModule, createEventModule } from '@/types/EventModule';
-import { SlashCommandBuilder, TextChannel } from 'discord.js';
+import { CommandInteraction, SlashCommandBuilder, TextChannel } from 'discord.js';
 import populateConfig from '@root/config/populate';
 import { EmbedBuilder, channelMention, roleMention } from '@discordjs/builders';
 import { Colors, resolveHex } from '@lib/utils';
@@ -22,17 +22,27 @@ const populateCommand = () => {
   return command;
 };
 
+const DEFAULT_COOLDOWN_MINUTES = 15;
+
+const chosenRole = (interaction: CommandInteraction) => {
+  const choice = interaction.options.get('role')?.value;
+  return populateConfig.roles.find((role) => role.roleId === choice) || populateConfig.roles[0];
+};
+
 export const populate = createCommandModule({
   command: populateCommand(),
-  cooldown: {
-    scope: 'channel',
-    name: 'populate',
-    duration: 900,
+  // Each role has its own cooldown, wherever the command is used.
+  cooldown: (interaction) => {
+    const role = chosenRole(interaction);
+
+    return {
+      scope: 'global',
+      name: `populate:${role.roleId}`,
+      duration: (role.cooldownMinutes ?? DEFAULT_COOLDOWN_MINUTES) * 60,
+    };
   },
   execute: async ({ client }, interaction) => {
-    const choice = interaction.options.get('role')?.value;
-    const role =
-      populateConfig.roles.find((role) => role.roleId === choice) || populateConfig.roles[0];
+    const role = chosenRole(interaction);
 
     const embed = new EmbedBuilder()
       .setAuthor({
